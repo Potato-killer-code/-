@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/png" href="index.png">
+<title>滨河学校 · 3D 漫游</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:#102729;color:#f2f5ef;font:16px/1.5 system-ui,sans-serif}
+#canvas{width:100%;height:100%;display:block;outline:none;touch-action:none}#status{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;padding:22px;text-align:center;background:#102729}
+progress{width:min(62vw,270px);height:9px;accent-color:#b8ddbb}button{font:inherit;color:#14292c;background:#b8ddbb;border:0;border-radius:6px;padding:7px 15px;cursor:pointer}button[hidden]{display:none}
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas" aria-label="滨河学校三维场景">浏览器无法显示三维场景。</canvas>
+<div id="status" role="status"><strong id="text">正在加载 3D 校园</strong><progress id="progress"></progress><button id="retry" hidden>重新加载</button></div>
+<script src="$GODOT_URL"></script>
+<script>
+const config = $GODOT_CONFIG;
+const engine = new Engine(config);
+const status = document.querySelector('#status');
+const label = document.querySelector('#text');
+const progress = document.querySelector('#progress');
+const retry = document.querySelector('#retry');
+function tell(type) {
+  if (parent !== window) parent.postMessage({type}, location.origin);
+}
+retry.onclick = () => location.reload();
+const missing = Engine.getMissingFeatures({threads: $GODOT_THREADS_ENABLED});
+if (missing.length) {
+  label.textContent = '当前浏览器无法启动 3D。请换用支持 WebGL 2 的浏览器，并开启硬件加速。';
+  progress.hidden = true;
+  tell('campus-failed');
+} else {
+  engine.startGame({onProgress(loaded, total) {
+    if (total > 0) {
+      progress.max = total;
+      progress.value = loaded;
+      label.textContent = loaded < total ? '正在加载 3D 校园 · ' + Math.floor(loaded / total * 100) + '%' : '正在打开校园';
+    }
+  }}).then(() => { status.remove(); tell('campus-ready'); }).catch(error => {
+    console.error(error);
+    label.textContent = '3D 校园加载失败。检查网络后重试。';
+    progress.hidden = true;
+    retry.hidden = false;
+    tell('campus-failed');
+  });
+}
+</script>
+</body>
+</html>
